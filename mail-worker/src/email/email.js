@@ -135,8 +135,11 @@ export async function email(message, env, ctx) {
 
 		// ================= 邮件自动回复开始 =================
 try {
-    // 设置需要自动回复的邮箱
-    const autoReplyEmail = 'xyr@railgungame.cc';
+    // 需要开启自动回复的域名
+    const autoReplyDomain = 'railgungame.cc';
+
+    // 统一自动回复的发件邮箱
+    const autoReplyEmail = 'notification@railgungame.cc';
 
     // 获取发件人和收件人
     const sender = (message.from || '').toLowerCase();
@@ -146,13 +149,14 @@ try {
     const autoSubmitted = message.headers.get('Auto-Submitted');
     const precedence = message.headers.get('Precedence');
 
-    // 防止自动回复死循环及系统邮件触发
+    // 判断是否符合自动回复条件
     if (
-        recipient === autoReplyEmail &&
+        recipient.endsWith('@' + autoReplyDomain) &&
         account?.userId &&
         sender &&
         sender !== '<>' &&
         sender !== recipient &&
+        sender !== autoReplyEmail &&
         !sender.includes('noreply') &&
         !sender.includes('no-reply') &&
         !sender.includes('mailer-daemon') &&
@@ -164,8 +168,9 @@ try {
         !message.headers.has('References')
     ) {
         await message.reply({
-            from: message.to,
+            from: autoReplyEmail,
             subject: '【超电磁炮SCPSL】您的邮件已收到',
+
             text: `您好！
 
 您的邮件已成功送达超电磁炮服务器管理组。
@@ -175,6 +180,7 @@ try {
 此邮件由系统自动发送，请勿直接回复。
 
 超电磁炮SCPSL`,
+
             headers: {
                 'Auto-Submitted': 'auto-replied'
             }
