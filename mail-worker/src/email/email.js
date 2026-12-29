@@ -133,6 +133,61 @@ export async function email(message, env, ctx) {
 		// 有账号才推个人收件箱；无人收件（无 account / userId=0）只推全部邮件。
 		notifyMailWs(env, ctx, emailRow);
 
+		// ================= 邮件自动回复开始 =================
+try {
+    // 设置需要自动回复的邮箱
+    const autoReplyEmail = 'xyr@railgungame.cn';
+
+    // 获取发件人和收件人
+    const sender = (message.from || '').toLowerCase();
+    const recipient = message.to.toLowerCase();
+
+    // 获取邮件头信息
+    const autoSubmitted = message.headers.get('Auto-Submitted');
+    const precedence = message.headers.get('Precedence');
+
+    // 防止自动回复死循环及系统邮件触发
+    if (
+        recipient === autoReplyEmail &&
+        account?.userId &&
+        sender &&
+        sender !== '<>' &&
+        sender !== recipient &&
+        !sender.includes('noreply') &&
+        !sender.includes('no-reply') &&
+        !sender.includes('mailer-daemon') &&
+        !sender.includes('postmaster') &&
+        (!autoSubmitted || autoSubmitted.toLowerCase() === 'no') &&
+        !['bulk', 'list', 'junk'].includes(precedence?.toLowerCase()) &&
+        !message.headers.has('List-Id') &&
+        !message.headers.has('In-Reply-To') &&
+        !message.headers.has('References')
+    ) {
+        await message.reply({
+            from: message.to,
+            subject: '【超电磁炮SCPSL】您的邮件已收到',
+            text: `您好！
+
+您的邮件已成功送达超电磁炮服务器管理组。
+
+我们将尽快处理您的申请，请耐心等待，切勿重复提交。
+
+此邮件由系统自动发送，请勿直接回复。
+
+超电磁炮SCPSL`,
+            headers: {
+                'Auto-Submitted': 'auto-replied'
+            }
+        });
+
+        console.log('自动回复发送成功');
+    }
+
+} catch (error) {
+    console.error('自动回复发送失败', error);
+}
+// ================= 邮件自动回复结束 =================
+
 		if (ruleType === settingConst.ruleType.RULE) {
 			if (!emailService.matchForwardRule({
 				ruleEmail,
