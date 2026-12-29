@@ -136,7 +136,7 @@ export async function email(message, env, ctx) {
 		// ================= 邮件自动回复开始 =================
 try {
     // 设置需要自动回复的邮箱
-    const autoReplyEmail = 'xyr@railgungame.cn';
+    const autoReplyEmail = 'xyr@railgungame.cc';
 
     // 获取发件人和收件人
     const sender = (message.from || '').toLowerCase();
