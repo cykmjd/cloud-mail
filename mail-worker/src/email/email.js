@@ -193,6 +193,47 @@ try {
     console.error('自动回复发送失败', error);
 }
 // ================= 邮件自动回复结束 =================
+		// ================= 独立邮箱转发开始 =================
+try {
+    // 获取当前收件邮箱
+    const recipient = message.to.trim().toLowerCase();
+
+    // 仅处理已存在的账户及指定域名
+    if (account?.userId && recipient.endsWith('@railgungame.cc')) {
+
+        // 构建 KV 查询键
+        const forwardKey = 'forward:' + recipient;
+
+        // 获取对应的转发邮箱
+        const forwardTo = (await env.kv.get(forwardKey))?.trim();
+
+        // 存在转发配置时执行
+        if (forwardTo) {
+
+            // 检查邮箱格式
+            const emailRegex = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+
+            // 防止转发回自己的域名造成循环
+            if (
+                emailRegex.test(forwardTo) &&
+                !forwardTo.toLowerCase().endsWith('@railgungame.cc')
+            ) {
+
+                await message.forward(forwardTo);
+
+                console.log('独立邮箱转发成功');
+
+            } else {
+                console.warn('转发地址格式错误或存在循环转发风险');
+            }
+        }
+    }
+
+} catch (error) {
+    console.error('独立邮箱转发失败', error);
+}
+// ================= 独立邮箱转发结束 =================
+		
 
 		if (ruleType === settingConst.ruleType.RULE) {
 			if (!emailService.matchForwardRule({
@@ -209,21 +250,21 @@ try {
 		}
 
 		//转发到其他邮箱
-		if (forwardStatus === settingConst.forwardStatus.OPEN && forwardEmail) {
+		// if (forwardStatus === settingConst.forwardStatus.OPEN && forwardEmail) {
 
-			const emails = forwardEmail.split(',');
+		// 	const emails = forwardEmail.split(',');
 
-			await Promise.all(emails.map(async email => {
+		// 	await Promise.all(emails.map(async email => {
 
-				try {
-					await message.forward(email);
-				} catch (e) {
-					console.error({ operation: 'email.forward', ...errorDetails(e) });
-				}
+		// 		try {
+		// 			await message.forward(email);
+		// 		} catch (e) {
+		// 			console.error({ operation: 'email.forward', ...errorDetails(e) });
+		// 		}
 
-			}));
+		// 	}));
 
-		}
+		// }
 
 		//转发到 Webhook
 		if (webhookStatus === settingConst.webhookStatus.OPEN && webhookUrl) {
